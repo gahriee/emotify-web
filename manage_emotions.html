@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotify Admin | Manage Emotions</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/manage_emotions.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="js/audit-utils.js"></script>
+</head>
+<body>
+    <div id="loading-screen" class="loading-screen">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>Emotify Admin</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li class="sidebar-item">
+                    <a href="dashboard.html" class="sidebar-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_employees.html" class="sidebar-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Manage Employees</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_students.html" class="sidebar-link">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Manage Students</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_emotions.html" class="sidebar-link active">
+                        <i class="fas fa-smile"></i>
+                        <span>Manage Emotions</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_recommendations.html" class="sidebar-link">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Manage Recommendations</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_notes.html" class="sidebar-link">
+                        <i class="fas fa-sticky-note"></i>
+                        <span>User Notes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="audit_logs.html" class="sidebar-link">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <p>&copy; 2023 Emotify</p>
+        </div>
+    </aside>
+
+    <div id="page-content" style="display:none" class="main-content">
+        <div class="content-header">
+            <h1><i class="fas fa-smile"></i> Manage Emotions</h1>
+            <button class="btn btn-primary" id="add-emotion-btn">
+                <i class="fas fa-plus"></i> Add Emotion
+            </button>
+        </div>
+        
+        <div id="emotions-container" class="emotions-grid">
+
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="add-emotion-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-plus-circle"></i> Add New Emotion</h3>
+                <button class="modal-close" id="add-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-emotion-form" class="needs-validation" novalidate>
+                    <div class="form-group">
+                        <label for="add-emotion-name" class="form-label"><i class="fas fa-signature"></i> Emotion Name</label>
+                        <input type="text" id="add-emotion-name" class="form-control" required>
+                        <div class="invalid-feedback">Please enter the emotion name.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-emotion-icon" class="form-label"><i class="fas fa-icons"></i> Emotion Icon (Emoji)</label>
+                        <input type="text" id="add-emotion-icon" class="form-control" required>
+                        <div class="invalid-feedback">Please enter an emoji for the emotion.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-emotion-description" class="form-label"><i class="fas fa-align-left"></i> Description</label>
+                        <textarea id="add-emotion-description" class="form-control" rows="3" required></textarea>
+                        <div class="invalid-feedback">Please enter a description.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="add-cancel-btn">Cancel</button>
+                <button class="btn-primary" id="save-add-emotion-btn">
+                    <i class="fas fa-save"></i> Save Emotion
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="update-emotion-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-edit"></i> Update Emotion</h3>
+                <button class="modal-close" id="update-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="update-emotion-form" class="needs-validation" novalidate>
+                    <input type="hidden" id="update-emotion-id">
+                    <div class="form-group">
+                        <label for="update-emotion-name" class="form-label"><i class="fas fa-signature"></i> Emotion Name</label>
+                        <input type="text" id="update-emotion-name" class="form-control" required>
+                        <div class="invalid-feedback">Please enter the emotion name.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-emotion-icon" class="form-label"><i class="fas fa-icons"></i> Emotion Icon (Emoji)</label>
+                        <input type="text" id="update-emotion-icon" class="form-control" required>
+                        <div class="invalid-feedback">Please enter an emoji for the emotion.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-emotion-description" class="form-label"><i class="fas fa-align-left"></i> Description</label>
+                        <textarea id="update-emotion-description" class="form-control" rows="3" required></textarea>
+                        <div class="invalid-feedback">Please enter a description.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="update-cancel-btn">Cancel</button>
+                <button class="btn-primary" id="save-update-emotion-btn">
+                    <i class="fas fa-save"></i> Update Emotion
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="delete-confirm-modal-overlay">
+        <div class="modal modal-sm">
+            <div class="modal-header" style="background: linear-gradient(135deg, var(--danger), #b91c1c);">
+                <h3 class="modal-title"><i class="fas fa-trash-alt"></i> Delete Emotion</h3>
+                <button class="modal-close" id="delete-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="delete-emotion-id">
+                <div class="delete-confirmation-message">
+                    <p>Are you sure you want to delete this emotion?</p>
+                    <p><strong><span id="delete-emotion-name">Emotion</span></strong> will be permanently deleted.</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        This action cannot be undone. All data associated with this emotion will be permanently removed.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn-secondary" id="delete-cancel-btn">Cancel</button>
+                <button class="btn" id="confirm-delete-btn" style="background: linear-gradient(135deg, var(--danger), #b91c1c); color: var(--white);">
+                    <i class="fas fa-trash-alt"></i> Delete Permanently
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="toast-container"></div>
+
+    <script src="js/manage_emotions.js"></script>
+</body>
+</html> 

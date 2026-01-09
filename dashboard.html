@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotify Admin | Dashboard</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/dashboard.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="js/audit-utils.js"></script>
+    <script src="js/auth-utils.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div id="loading-screen" class="loading-screen">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>Emotify Admin</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li class="sidebar-item">
+                    <a href="dashboard.html" class="sidebar-link active">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_employees.html" class="sidebar-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Manage Employees</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_students.html" class="sidebar-link">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Manage Students</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_emotions.html" class="sidebar-link">
+                        <i class="fas fa-smile"></i>
+                        <span>Manage Emotions</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_recommendations.html" class="sidebar-link">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Manage Recommendations</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_notes.html" class="sidebar-link">
+                        <i class="fas fa-sticky-note"></i>
+                        <span>User Notes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="audit_logs.html" class="sidebar-link">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <p>&copy; 2023 Emotify</p>
+        </div>
+    </aside>
+    
+    <div id="dashboard-content" style="display:none" class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-tachometer-alt"></i>
+                Dashboard
+            </h1>
+                <div class="user-info">
+                <span id="user-email" class="user-email">Loading...</span>
+                    <button id="logout-button" class="btn-logout">
+                        <i class="fas fa-sign-out-alt"></i> Logout
+                    </button>
+            </div>
+        </div>
+        
+        <div class="dashboard-grid">
+            <div class="stat-card" id="students-card">
+                <div class="stat-icon stat-students">
+                    <i class="fas fa-user-graduate"></i>
+                </div>
+                <h3 class="stat-title">Total Students</h3>
+                <div class="stat-value">
+                    <span id="students-count">-</span>
+                    <div class="spinner-sm"></div>
+                </div>
+                <div class="stat-change">
+                    <span id="students-status">Loading data...</span>
+                </div>
+            </div>
+            
+            <div class="stat-card" id="emotions-card">
+                <div class="stat-icon stat-emotions">
+                    <i class="fas fa-smile"></i>
+                </div>
+                <h3 class="stat-title">Emotions Tracked</h3>
+                <div class="stat-value">
+                    <span id="emotions-count">-</span>
+                    <div class="spinner-sm"></div>
+                </div>
+                <div class="stat-change">
+                    <span id="emotions-status">Loading data...</span>
+                </div>
+            </div>
+            
+            <div class="stat-card" id="recommendations-card">
+                <div class="stat-icon stat-recommendations">
+                    <i class="fas fa-lightbulb"></i>
+                </div>
+                <h3 class="stat-title">Recommendations</h3>
+                <div class="stat-value">
+                    <span id="recommendations-count">-</span>
+                    <div class="spinner-sm"></div>
+                </div>
+                <div class="stat-change">
+                    <span id="recommendations-status">Loading data...</span>
+                </div>
+            </div>
+            
+            <div class="stat-card" id="active-students-card">
+                <div class="stat-icon stat-reports">
+                    <i class="fas fa-user-check"></i>
+                </div>
+                <h3 class="stat-title">Active Students</h3>
+                <div class="stat-value">
+                    <span id="active-students-count">-</span>
+                    <div class="spinner-sm"></div>
+                </div>
+                <div class="stat-change">
+                    <span id="active-students-status">Loading data...</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="panel-grid">
+            <div class="content-card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-chart-line"></i>
+                        Emotion Distribution
+                    </h2>
+                </div>
+                <div class="emotion-distribution" id="emotion-distribution">
+                    <div class="no-data">
+                        <i class="fas fa-spinner fa-spin"></i> Loading emotion data...
+                    </div>
+                </div>
+                <div class="chart-container">
+                    <canvas id="emotionsChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="content-card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <i class="fas fa-history"></i>
+                        Recent Activity
+                    </h2>
+                </div>
+                <ul class="activity-list" id="activity-list">
+                    <li class="activity-item">
+                        <div class="activity-icon">
+                            <i class="fas fa-spinner fa-spin"></i>
+                        </div>
+                        <div class="activity-content">
+                            <div class="activity-title">Loading recent activity...</div>
+                            <div class="activity-time"></div>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+        
+        <div class="content-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <i class="fas fa-bolt"></i>
+                    Quick Actions
+                </h2>
+            </div>
+            <div class="quick-actions">
+                <a href="manage_students.html" class="action-btn">
+                    <i class="fas fa-user-plus"></i>
+                    <span>Add Student</span>
+                </a>
+                <a href="manage_emotions.html" class="action-btn">
+                    <i class="fas fa-smile"></i>
+                    <span>Manage Emotions</span>
+                </a>
+                <a href="manage_recommendations.html" class="action-btn">
+                    <i class="fas fa-lightbulb"></i>
+                    <span>Add Recommendation</span>
+                </a>
+                <a href="manage_notes.html" class="action-btn">
+                    <i class="fas fa-sticky-note"></i>
+                    <span>Manage Notes</span>
+                </a>
+                <a href="audit_logs.html" class="action-btn">
+                    <i class="fas fa-history"></i>
+                    <span>View Audit Logs</span>
+                </a>
+            </div>
+        </div>
+        
+        <div class="content-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <i class="fas fa-user-shield"></i>
+                    Admin Information
+                </h2>
+            </div>
+            
+            <p class="welcome-message">Welcome to your admin dashboard! You've successfully logged in.</p>
+            
+            <ul id="user-details" class="user-details">
+                <li>Loading user information...</li>
+            </ul>
+        </div>
+    </div>
+    
+    <script src="js/dashboard.js"></script>
+</body>
+</html>

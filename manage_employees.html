@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotify Admin | Manage Employees</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/manage_employees.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="js/audit-utils.js"></script>
+</head>
+<body>
+    <div id="loading-screen" class="loading-screen">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>Emotify Admin</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li class="sidebar-item">
+                    <a href="dashboard.html" class="sidebar-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_employees.html" class="sidebar-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Manage Employees</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_students.html" class="sidebar-link">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Manage Students</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_emotions.html" class="sidebar-link">
+                        <i class="fas fa-smile"></i>
+                        <span>Manage Emotions</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_recommendations.html" class="sidebar-link">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Manage Recommendations</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_notes.html" class="sidebar-link">
+                        <i class="fas fa-sticky-note"></i>
+                        <span>User Notes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="audit_logs.html" class="sidebar-link">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <p>&copy; 2023 Emotify</p>
+        </div>
+    </aside>
+
+    <div id="page-content" style="display:none" class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-user-tie"></i>
+                Manage Employees
+            </h1>
+            <div class="search-container">
+                <input type="text" id="search-input" class="search-input" placeholder="Search employees...">
+                <i class="fas fa-search search-icon"></i>
+            </div>
+        </div>
+        
+        <div class="actions-bar">
+            <div class="filter-dropdown">
+                <button class="filter-btn" id="filter-btn">
+                    <i class="fas fa-filter"></i>
+                    <span>Filter</span>
+                    <span class="filter-active-badge"></span>
+                </button>
+                <div class="filter-menu" id="filter-menu">
+                    <div class="filter-header">
+                        <h4>Filter Employees</h4>
+                    </div>
+                    <div class="filter-body">
+                        <div class="filter-group">
+                            <label for="filter-status" class="filter-label">Status</label>
+                            <select id="filter-status" class="filter-select">
+                                <option value="all">All</option>
+                                <option value="active">Active</option>
+                                <option value="disabled">Disabled</option>
+                                <option value="deleted">Deleted</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-role" class="filter-label">Role</label>
+                            <select id="filter-role" class="filter-select">
+                                <option value="all">All Roles</option>
+                                <option value="admin">Administrator</option>
+                                <option value="staff">Staff</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-footer">
+                        <button class="btn-secondary" id="reset-filter-btn">Reset</button>
+                        <button class="btn-primary" id="apply-filter-btn">Apply Filter</button>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="btn btn-primary" id="add-employee-btn">
+                <i class="fas fa-plus"></i> Add Employee
+            </button>
+        </div>
+        
+        <div class="content-card">
+            <table class="employees-table">
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="employees-table-body">
+                </tbody>
+            </table>
+            
+            <div id="empty-state" class="empty-state" style="display:none">
+                <div class="empty-state-icon">
+                    <i class="fas fa-user-tie"></i>
+                </div>
+                <h3>No Employees Found</h3>
+                <p class="empty-state-text">There are no employees in the system yet. Add your first employee to get started.</p>
+                <button class="btn btn-primary" id="empty-add-btn">
+                    <i class="fas fa-plus"></i> Add Employee
+                </button>
+            </div>
+            
+            <div class="pagination" id="pagination">
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="add-employee-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-user-plus"></i> Add New Employee</h3>
+                <button class="modal-close" id="add-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-employee-form">
+                    <div class="form-group">
+                        <label for="add-name" class="form-label"><i class="fas fa-user"></i> Full Name</label>
+                        <input type="text" id="add-name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-email" class="form-label"><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" id="add-email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-password" class="form-label"><i class="fas fa-lock"></i> Password</label>
+                        <input type="password" id="add-password" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-role" class="form-label"><i class="fas fa-user-tag"></i> Role</label>
+                        <select id="add-role" class="form-select">
+                            <option value="admin">Administrator</option>
+                            <option value="staff">Staff</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="add-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="add-save-btn"><i class="fas fa-save"></i> Save</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="edit-employee-modal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-user-edit"></i> Edit Employee</h3>
+                <button class="modal-close" id="edit-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-employee-form">
+                    <input type="hidden" id="edit-id">
+                    <div class="form-group">
+                        <label for="edit-name" class="form-label"><i class="fas fa-user"></i> Full Name</label>
+                        <input type="text" id="edit-name" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-email" class="form-label"><i class="fas fa-envelope"></i> Email</label>
+                        <input type="email" id="edit-email" class="form-control" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-password" class="form-label"><i class="fas fa-lock"></i> Password (leave blank to keep current)</label>
+                        <input type="password" id="edit-password" class="form-control">
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-role" class="form-label"><i class="fas fa-user-tag"></i> Role</label>
+                        <select id="edit-role" class="form-select">
+                            <option value="admin">Administrator</option>
+                            <option value="staff">Staff</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit-status" class="form-label"><i class="fas fa-toggle-on"></i> Status</label>
+                        <select id="edit-status" class="form-select">
+                            <option value="active">Active</option>
+                            <option value="disabled">Disabled</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="edit-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="edit-save-btn"><i class="fas fa-save"></i> Update</button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="delete-employee-modal">
+        <div class="modal modal-sm">
+            <div class="modal-header modal-header-warning">
+                <h3 class="modal-title"><i class="fas fa-archive"></i> Archive Employee</h3>
+                <button class="modal-close" id="delete-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="delete-id">
+                <div class="archive-confirmation-message">
+                    <p>Are you sure you want to archive this employee? Archived employees will no longer be able to access the system.</p>
+                    <p><strong>Employee: </strong><span id="delete-name"></span></p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> This employee will be marked as inactive and won't be able to login.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="delete-cancel-btn">Cancel</button>
+                <button class="btn btn-warning" id="delete-confirm-btn">
+                    <i class="fas fa-archive"></i> Archive Employee
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/manage_employees.js"></script>
+</body>
+</html> 

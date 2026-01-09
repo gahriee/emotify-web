@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotify Admin | Manage Notes</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/manage_notes.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="js/audit-utils.js"></script>
+</head>
+<body>
+    <div id="loading-screen" class="loading-screen">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>Emotify Admin</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li class="sidebar-item">
+                    <a href="dashboard.html" class="sidebar-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_employees.html" class="sidebar-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Manage Employees</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_students.html" class="sidebar-link">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Manage Students</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_emotions.html" class="sidebar-link">
+                        <i class="fas fa-smile"></i>
+                        <span>Manage Emotions</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_recommendations.html" class="sidebar-link">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Manage Recommendations</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_notes.html" class="sidebar-link active">
+                        <i class="fas fa-sticky-note"></i>
+                        <span>User Notes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="audit_logs.html" class="sidebar-link">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <p>&copy; 2023 Emotify</p>
+        </div>
+    </aside>
+
+    <div id="page-content" style="display:none" class="main-content">
+        <div class="page-header">
+            <h1 class="page-title">
+                <i class="fas fa-sticky-note"></i>
+                User Notes
+            </h1>
+            <div class="search-container">
+                <i class="fas fa-search search-icon"></i>
+                <input type="text" id="search-notes" class="search-input" placeholder="Search notes...">
+            </div>
+        </div>
+        
+        <div class="actions-bar">
+            <div class="filter-dropdown">
+                <button class="filter-btn" id="filter-btn">
+                    <i class="fas fa-filter"></i>
+                    <span>Filter</span>
+                    <span class="filter-active-badge"></span>
+                </button>
+                <div class="filter-menu" id="filter-menu">
+                    <div class="filter-header">
+                        <h4>Filter Notes</h4>
+                    </div>
+                    <div class="filter-body">
+                        <div class="filter-group">
+                            <label for="filter-mood" class="filter-label">Mood</label>
+                            <select id="filter-mood" class="filter-select">
+                                <option value="all">All Moods</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-user" class="filter-label">User</label>
+                            <select id="filter-user" class="filter-select">
+                                <option value="all">All Users</option>
+                            </select>
+                        </div>
+                        <div class="filter-group">
+                            <label for="filter-date" class="filter-label">Date Range</label>
+                            <select id="filter-date" class="filter-select">
+                                <option value="all">All Time</option>
+                                <option value="today">Today</option>
+                                <option value="yesterday">Yesterday</option>
+                                <option value="last7days">Last 7 Days</option>
+                                <option value="last30days">Last 30 Days</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="filter-footer">
+                        <button class="filter-btn btn-secondary" id="reset-filter-btn">Reset</button>
+                        <button class="filter-btn btn-primary" id="apply-filter-btn">Apply Filter</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content-card">
+            <div id="notes-container" class="notes-list">
+                <p style="text-align: center;">Loading notes...</p>
+            </div>
+            
+            <div id="pagination-container" class="pagination"></div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="add-note-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-plus-circle"></i> Add New Note</h3>
+                <button class="modal-close" id="add-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-note-form" class="needs-validation" novalidate>
+                    <div class="form-group">
+                        <label for="add-note-title" class="form-label"><i class="fas fa-heading"></i> Note Title</label>
+                        <input type="text" id="add-note-title" class="form-control" required>
+                        <div class="invalid-feedback">Please enter a title for the note.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-note-description" class="form-label"><i class="fas fa-align-left"></i> Note Description</label>
+                        <textarea id="add-note-description" class="form-control" rows="4" required></textarea>
+                        <div class="invalid-feedback">Please enter note content.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-note-emoji" class="form-label"><i class="fas fa-smile"></i> Emoji</label>
+                        <input type="text" id="add-note-emoji" class="form-control" placeholder="😃" required>
+                        <div class="invalid-feedback">Please select an emoji.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-note-mood" class="form-label"><i class="fas fa-heart"></i> Mood</label>
+                        <select id="add-note-mood" class="form-select" required>
+                            <option value="">Select a mood</option>
+                        </select>
+                        <div class="invalid-feedback">Please select a mood.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-note-user" class="form-label"><i class="fas fa-user"></i> User</label>
+                        <select id="add-note-user" class="form-select" required>
+                            <option value="">Select a user</option>
+                        </select>
+                        <div class="invalid-feedback">Please select a user.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="add-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="save-add-note-btn">
+                    <i class="fas fa-save"></i> Save Note
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="update-note-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-edit"></i> Update Note</h3>
+                <button class="modal-close" id="update-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="update-note-form" class="needs-validation" novalidate>
+                    <input type="hidden" id="update-note-id">
+                    <div class="form-group">
+                        <label for="update-note-title" class="form-label"><i class="fas fa-heading"></i> Note Title</label>
+                        <input type="text" id="update-note-title" class="form-control" required>
+                        <div class="invalid-feedback">Please enter a title for the note.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-note-description" class="form-label"><i class="fas fa-align-left"></i> Note Description</label>
+                        <textarea id="update-note-description" class="form-control" rows="4" required></textarea>
+                        <div class="invalid-feedback">Please enter note content.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-note-emoji" class="form-label"><i class="fas fa-smile"></i> Emoji</label>
+                        <input type="text" id="update-note-emoji" class="form-control" placeholder="😃" required>
+                        <div class="invalid-feedback">Please select an emoji.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-note-mood" class="form-label"><i class="fas fa-heart"></i> Mood</label>
+                        <select id="update-note-mood" class="form-select" required>
+                            <option value="">Select a mood</option>
+                        </select>
+                        <div class="invalid-feedback">Please select a mood.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-note-date" class="form-label"><i class="fas fa-calendar"></i> Date</label>
+                        <input type="text" id="update-note-date" class="form-control" disabled>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-note-time" class="form-label"><i class="fas fa-clock"></i> Time</label>
+                        <input type="text" id="update-note-time" class="form-control" disabled>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="update-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="save-update-note-btn">
+                    <i class="fas fa-save"></i> Update Note
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="view-note-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-sticky-note"></i> View Note</h3>
+                <button class="modal-close" id="view-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="note-view-container">
+                    <div class="note-emoji-display" id="view-note-emoji">😃</div>
+                    <h2 class="note-title" id="view-note-title"></h2>
+                    <div class="note-meta">
+                        <span><i class="fas fa-calendar"></i> <span id="view-note-date"></span></span>
+                        <span><i class="fas fa-clock"></i> <span id="view-note-time"></span></span>
+                        <span><i class="fas fa-user"></i> <span id="view-note-user"></span></span>
+                    </div>
+                    <div class="note-content" id="view-note-description"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="view-close-btn">Close</button>
+                <button class="btn btn-primary" id="view-edit-btn">
+                    <i class="fas fa-edit"></i> Edit
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="delete-confirm-modal-overlay">
+        <div class="modal modal-sm">
+            <div class="modal-header" style="background: linear-gradient(135deg, var(--danger), #dc2626);">
+                <h3 class="modal-title"><i class="fas fa-trash-alt"></i> Delete Note</h3>
+                <button class="modal-close" id="delete-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="delete-note-id">
+                <div class="delete-confirmation-message">
+                    <p>Are you sure you want to delete this note?</p>
+                    <p><strong><span id="delete-note-title">Note</span></strong> will be permanently deleted.</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        This action cannot be undone. All data associated with this note will be permanently removed.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="delete-cancel-btn">Cancel</button>
+                <button class="btn btn-delete" id="confirm-delete-btn">
+                    <i class="fas fa-trash-alt"></i> Delete Permanently
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="toast-container"></div>
+
+    <script src="js/manage_notes.js"></script>
+</body>
+</html> 

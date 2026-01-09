@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotify Admin | Audit Logs</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/audit_logs.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="js/audit-utils.js"></script>
+</head>
+<body>
+    <div id="loading-screen" class="loading-screen">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>Emotify Admin</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li class="sidebar-item">
+                    <a href="dashboard.html" class="sidebar-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_employees.html" class="sidebar-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Manage Employees</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_students.html" class="sidebar-link">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Manage Students</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_emotions.html" class="sidebar-link">
+                        <i class="fas fa-smile"></i>
+                        <span>Manage Emotions</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_recommendations.html" class="sidebar-link">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Manage Recommendations</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_notes.html" class="sidebar-link">
+                        <i class="fas fa-sticky-note"></i>
+                        <span>User Notes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="audit_logs.html" class="sidebar-link active">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <p>&copy; 2023 Emotify</p>
+        </div>
+    </aside>
+    <div id="page-content" style="display:none" class="main-content">
+        <div class="content-header">
+            <h1><i class="fas fa-history"></i> Audit Logs</h1>
+            <button class="btn btn-primary" id="refresh-button">
+                <i class="fas fa-sync-alt"></i> Refresh Logs
+            </button>
+        </div>
+        
+        <div class="filters-container">
+            <form id="filter-form" class="filter-form">
+                <div class="form-group">
+                    <label for="filter-module" class="form-label">Module</label>
+                    <select id="filter-module" class="form-control">
+                        <option value="">All Modules</option>
+                        <option value="students">Students</option>
+                        <option value="emotions">Emotions</option>
+                        <option value="recommendations">Recommendations</option>
+                        <option value="notes">Notes</option>
+                        <option value="authentication">Authentication</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="filter-action" class="form-label">Action</label>
+                    <select id="filter-action" class="form-control">
+                        <option value="">All Actions</option>
+                        <option value="create">Create</option>
+                        <option value="update">Update</option>
+                        <option value="delete">Delete</option>
+                        <option value="archive">Archive</option>
+                        <option value="reactivate">Reactivate</option>
+                        <option value="login">Login</option>
+                        <option value="logout">Logout</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label for="filter-user" class="form-label">User</label>
+                    <input type="text" id="filter-user" class="form-control" placeholder="Email address">
+                </div>
+                
+                <div class="form-group">
+                    <label for="filter-date-from" class="form-label">Date From</label>
+                    <input type="date" id="filter-date-from" class="form-control">
+                </div>
+                
+                <div class="form-group">
+                    <label for="filter-date-to" class="form-label">Date To</label>
+                    <input type="date" id="filter-date-to" class="form-control">
+                </div>
+                
+                <div class="filter-buttons">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-filter"></i> Apply Filters
+                    </button>
+                    <button type="reset" class="btn btn-secondary">
+                        <i class="fas fa-times"></i> Clear
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <div class="audit-table-container">
+            <table class="audit-table">
+                <thead>
+                    <tr>
+                        <th>Action</th>
+                        <th>Description</th>
+                        <th>Module</th>
+                        <th>User</th>
+                        <th>Timestamp</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody id="audit-logs-table-body">
+                    <tr>
+                        <td colspan="6" class="loading-data">
+                            <div style="text-align: center; padding: 2rem;">
+                                <div class="spinner" style="margin: 0 auto;"></div>
+                                <p>Loading audit logs...</p>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+        
+        <div class="pagination" id="pagination-container">
+        </div>
+    </div>
+    
+    <script src="js/audit_logs.js"></script>
+</body>
+</html> 

@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emotify Admin | Manage Recommendations</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link rel="stylesheet" href="css/global.css">
+    <link rel="stylesheet" href="css/sidebar.css">
+    <link rel="stylesheet" href="css/manage_recommendations.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="firebase.js"></script>
+    <script src="js/audit-utils.js"></script>
+</head>
+<body>
+    <div id="loading-screen" class="loading-screen">
+        <div class="spinner"></div>
+        <p>Loading...</p>
+    </div>
+    <aside class="sidebar">
+        <div class="sidebar-header">
+            <h3>Emotify Admin</h3>
+        </div>
+        <nav class="sidebar-nav">
+            <ul>
+                <li class="sidebar-item">
+                    <a href="dashboard.html" class="sidebar-link">
+                        <i class="fas fa-tachometer-alt"></i>
+                        <span>Dashboard</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_employees.html" class="sidebar-link">
+                        <i class="fas fa-user-tie"></i>
+                        <span>Manage Employees</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_students.html" class="sidebar-link">
+                        <i class="fas fa-user-graduate"></i>
+                        <span>Manage Students</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_emotions.html" class="sidebar-link">
+                        <i class="fas fa-smile"></i>
+                        <span>Manage Emotions</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_recommendations.html" class="sidebar-link active">
+                        <i class="fas fa-lightbulb"></i>
+                        <span>Manage Recommendations</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="manage_notes.html" class="sidebar-link">
+                        <i class="fas fa-sticky-note"></i>
+                        <span>User Notes</span>
+                    </a>
+                </li>
+                <li class="sidebar-item">
+                    <a href="audit_logs.html" class="sidebar-link">
+                        <i class="fas fa-history"></i>
+                        <span>Audit Logs</span>
+                    </a>
+                </li>
+            </ul>
+        </nav>
+        <div class="sidebar-footer">
+            <p>&copy; 2023 Emotify</p>
+        </div>
+    </aside>
+
+    <div id="page-content" style="display:none" class="main-content">
+        <div class="content-header">
+            <h1><i class="fas fa-lightbulb"></i> Manage Recommendations</h1>
+            <button class="btn btn-primary" id="add-recommendation-btn">
+                <i class="fas fa-plus"></i> Add Recommendation
+            </button>
+        </div>
+        
+        <div class="filters-bar">
+            <span class="filter-label"><i class="fas fa-filter"></i> Filter by emotion:</span>
+            <div class="emotion-filter" id="emotion-filters">
+                <div class="emotion-pill active" data-emotion="all">All Emotions</div>
+            </div>
+        </div>
+        
+        <div id="recommendations-container" class="recommendations-list">
+            <p style="text-align: center;">Loading recommendations...</p>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="add-recommendation-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-plus-circle"></i> Add New Recommendation</h3>
+                <button class="modal-close" id="add-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="add-recommendation-form" class="needs-validation" novalidate>
+                    <div class="form-group">
+                        <label for="add-recommendation-title" class="form-label"><i class="fas fa-heading"></i> Recommendation Title</label>
+                        <input type="text" id="add-recommendation-title" class="form-control" required>
+                        <div class="invalid-feedback">Please enter a title for the recommendation.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-recommendation-emotion" class="form-label"><i class="fas fa-smile"></i> Related Emotion</label>
+                        <select id="add-recommendation-emotion" class="form-select" required>
+                            <option value="">Select an emotion</option>
+                        </select>
+                        <div class="invalid-feedback">Please select an emotion.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="add-recommendation-text" class="form-label"><i class="fas fa-comment-alt"></i> Recommendation Text</label>
+                        <textarea id="add-recommendation-text" class="form-control" rows="4" required></textarea>
+                        <div class="invalid-feedback">Please enter recommendation content.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="add-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="save-add-recommendation-btn">
+                    <i class="fas fa-save"></i> Save Recommendation
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="update-recommendation-modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 class="modal-title"><i class="fas fa-edit"></i> Update Recommendation</h3>
+                <button class="modal-close" id="update-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="update-recommendation-form" class="needs-validation" novalidate>
+                    <input type="hidden" id="update-recommendation-id">
+                    <div class="form-group">
+                        <label for="update-recommendation-title" class="form-label"><i class="fas fa-heading"></i> Recommendation Title</label>
+                        <input type="text" id="update-recommendation-title" class="form-control" required>
+                        <div class="invalid-feedback">Please enter a title for the recommendation.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-recommendation-emotion" class="form-label"><i class="fas fa-smile"></i> Related Emotion</label>
+                        <select id="update-recommendation-emotion" class="form-select" required>
+                            <option value="">Select an emotion</option>
+                        </select>
+                        <div class="invalid-feedback">Please select an emotion.</div>
+                    </div>
+                    <div class="form-group">
+                        <label for="update-recommendation-text" class="form-label"><i class="fas fa-comment-alt"></i> Recommendation Text</label>
+                        <textarea id="update-recommendation-text" class="form-control" rows="4" required></textarea>
+                        <div class="invalid-feedback">Please enter recommendation content.</div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="update-cancel-btn">Cancel</button>
+                <button class="btn btn-primary" id="save-update-recommendation-btn">
+                    <i class="fas fa-save"></i> Update Recommendation
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div class="modal-overlay" id="delete-confirm-modal-overlay">
+        <div class="modal modal-sm">
+            <div class="modal-header" style="background: linear-gradient(135deg, var(--danger), #dc2626);">
+                <h3 class="modal-title"><i class="fas fa-trash-alt"></i> Delete Recommendation</h3>
+                <button class="modal-close" id="delete-modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="delete-recommendation-id">
+                <div class="delete-confirmation-message">
+                    <p>Are you sure you want to delete this recommendation?</p>
+                    <p><strong><span id="delete-recommendation-title">Recommendation</span></strong> will be permanently deleted.</p>
+                    <div class="alert alert-warning">
+                        <i class="fas fa-exclamation-triangle"></i> 
+                        This action cannot be undone and will remove this recommendation for all users.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" id="delete-cancel-btn">Cancel</button>
+                <button class="btn btn-delete" id="confirm-delete-btn">
+                    <i class="fas fa-trash-alt"></i> Delete Permanently
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <div id="toast-container"></div>
+
+    <script src="js/manage_recommendations.js"></script>
+</body>
+</html> 
